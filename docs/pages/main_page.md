@@ -8,16 +8,16 @@
 
 -   Header-only (optional!)
 -   Module support
--   Supports the latest [TOML](https://toml.io/) release ([v1.0.0](https://toml.io/en/v1.0.0)), plus
-    optional support for some unreleased TOML features
--   Passes all tests in the [toml-test](https://github.com/BurntSushi/toml-test) suite
+-   Supports [TOML](https://toml.io/) [v1.1.0](https://toml.io/en/v1.1.0), plus opt-in support for some unreleased
+    features
+-   Passes all TOML v1.1.0 tests in the [toml-test](https://github.com/toml-lang/toml-test) suite
 -   Supports serializing to JSON and YAML
 -   Proper UTF-8 handling (incl. BOM)
 -   C++17 (plus some C++20 features where available, e.g. experimental support for char8_t strings)
 -   Doesn't require RTTI
 -   Works with or without exceptions
--   Tested on Clang (8+), GCC (8+) and MSVC (VS2019)
--   Tested on x64, x86 and ARM
+-   Tested on GCC 11 and 15, Clang 21, Apple Clang 21 and MSVC 19.51 (VS 2026); other compilers are best effort
+-   Tested on x64 and ARM64
 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
@@ -408,6 +408,23 @@ toml:
 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+@subsection mainpage-example-floats Floating-point values
+
+A float parses to the nearest `double`. A value too large for a `double` is a parse error, and one too small becomes a
+subnormal, or a zero with the literal's sign. Decimal float literals are limited to 128 characters, not counting a
+leading sign or underscores.
+
+The formatters print a float as the shortest text that parses back to the same `double`, laid out as Python's `repr()`
+does: fixed notation from `1e-4` up to `1e16`, and exponent notation outside that range. So `0.1` prints as `0.1`,
+`100000.0` as `100000.0` and `1e16` as `1e+16`. toml::format_flags::relaxed_float_precision rounds floats to at most
+six significant digits instead, laid out as C's `%g` does, so `1000000.0` prints as `1e+06`. The text may then parse
+back to a different value.
+
+toml::yaml_formatter writes exponent forms with a decimal point, as in `1.0e+16`, because YAML 1.1 loaders read
+`1e+16` as a string.
+
+<!-- --------------------------------------------------------------------------------------------------------------- -->
+
 @subsection mainpage-example-speed-up-compilation Speeding up compilation
 
 Because toml++ is a header-only library of nontrivial size you might find that compilation times noticeably
@@ -437,10 +454,12 @@ do it manually before including toml++ in some global header that's used everywh
 
 <strong>Bonus Step: Disable any library features you don't need</strong>
 
-Some library features can be disabled wholesale so you can avoid paying their the compilation cost if you don't need them.
-For example, if all you need to do is serialize some code-generated TOML and don't actually need the parser at all you, can
+Some library features can be disabled wholesale so you can avoid paying the compilation cost if you don't need them.
+For example, if all you need to do is serialize some code-generated TOML and don't actually need the parser at all, you can
 set #TOML_ENABLE_PARSER to `0` to disable the parser altogether. This can yield fairly significant compilation
 speedups since the parser accounts for a good chunk of the library's code.
+
+From C++20, setting #TOML_ENABLE_CHRONO to `0` stops toml++ including `<chrono>`, which is expensive to compile.
 
 @see @ref configuration
 
@@ -463,26 +482,16 @@ and [emoji sundae] Regular. The API is the same for both.
 
 <h3>[emoji sundae] Regular flavour</h3>
 1. Clone \github{marzer/tomlplusplus, the repository} from GitHub
-2. Add `tomlplusplus/include` to your include paths, or for optional module support add `tomlplusplus/modules` as well and enable `TOMLPLUSPLUS_BUILD_MODULES`
+2. Add `tomlplusplus/include` to your include paths. For module support, also compile
+   `tomlplusplus/src/modules/tomlplusplus.cppm`, which CMake does when `TOMLPLUSPLUS_BUILD_MODULES` is on (link
+   `tomlplusplus::modules`)
 3. `#include <toml++/toml.hpp>` (or `import tomlplusplus;`)
 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 @subsection mainpage-adding-lib-conan Conan
 
-Add `tomlplusplus/3.4.0` to your conanfile.
-
-<!-- --------------------------------------------------------------------------------------------------------------- -->
-
-@subsection mainpage-adding-lib-dds DDS
-Add `tomlpp` to your `package.json5`, e.g.:
-@json
-depends: [
-    'tomlpp^3.4.0',
-]
-@endjson
-
-@see [What is DDS?](https://dds.pizza/)
+Add `tomlplusplus/3.5.1` to your conanfile.
 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
@@ -530,7 +539,7 @@ include(FetchContent)
 FetchContent_Declare(
     tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-    GIT_TAG v3.4.0
+    GIT_TAG v3.5.1
 )
 FetchContent_MakeAvailable(tomlplusplus)
 @endcmake
@@ -618,5 +627,4 @@ For bug reports and feature requests please use the \github{marzer/tomlplusplus/
 system. For anything else you're welcome to reach out via other means. In order of likely response speed:
 
 -   Twitter: [marzer8789](https://twitter.com/marzer8789)
--   Gitter: [marzer/tomlplusplus](https://gitter.im/marzer/tomlplusplus) ("Discord for repos")
 -   Email: [mark.gillard@outlook.com.au](mailto:mark.gillard@outlook.com.au)
